@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerBlueprint Poster Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #1a1a2e;
+            display: flex;
+            gap: 24px;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        #controls {
+            width: 300px;
+            flex-shrink: 0;
+            background: #16213e;
+            border-radius: 16px;
+            padding: 24px;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 24px;
+        }
+
+        #controls h2 {
+            font-size: 18px;
+            color: #f5c518;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #2a3a5e;
+            padding-bottom: 12px;
+        }
+
+        .ctrl-group label {
+            display: block;
+            font-size: 12px;
+            color: #aab;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-box {
+            border: 2px solid #2a4a7f;
+            border-radius: 10px;
+            padding: 20px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color .2s, background .2s;
+            position: relative;
+            background: #0d1b35;
+        }
+
+        .upload-box:hover {
+            border-color: #f5c518;
+            background: #0d1b2a;
+        }
+
+        .upload-box input[type=file] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-box .icon {
+            font-size: 28px;
+            margin-bottom: 6px;
+        }
+
+        .upload-box p {
+            font-size: 12px;
+            color: #8899aa;
+        }
+
+        .upload-box .thumb {
+            width: 100%;
+            max-height: 100px;
+            object-fit: contain;
+            border-radius: 6px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .upload-loading {
+            display: none;
+            font-size: 11px;
+            color: #f5c518;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .check-item {
+            list-style: none !important;
+        }
+
+        .check-item::before {
+            display: none !important;
+            content: none !important;
+        }
+
+        .score-checks {
+            list-style: none !important;
+        }
+
+        .score-checks::before,
+        .score-checks::after {
+            display: none !important;
+            content: none !important;
+        }
+
+        .upload-loading.active {
+            display: block;
+        }
+
+        .score-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .score-input {
+            flex: 1;
+            background: #0d1b35;
+            border: 1.5px solid #2a4a7f;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            text-align: center;
+            padding: 10px 4px;
+            outline: none;
+            transition: border-color .2s;
+        }
+
+        .score-input:focus {
+            border-color: #f5c518;
+        }
+
+        .score-label {
+            font-size: 10px;
+            color: #667;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        #downloadBtn {
+            background: linear-gradient(135deg, #f5c518 0%, #e5a800 100%);
+            color: #111;
+            font-weight: 800;
+            font-size: 15px;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: transform .15s, box-shadow .15s;
+            box-shadow: 0 4px 16px rgba(245, 197, 24, .25);
+        }
+
+        #downloadBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(245, 197, 24, .4);
+        }
+
+        /* POSTER */
+        #poster-wrap {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        #poster {
+            width: 800px;
+            background: #fff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .poster-header {
+            background: #0d1b35;
+            padding: 22px 30px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .poster-title {
+            color: #f5c518;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .poster-title .icon {
+            margin-right: 8px;
+        }
+
+        .poster-subtitle {
+            color: #fff;
+            font-size: 13px;
+            margin-top: 5px;
+            font-weight: 400;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            margin-left: 20px;
+        }
+
+        .brand-logo-img {
+            height: 55px;
+            width: 220px;
+            object-fit: cover;
+            object-position: right center;
+        }
+
+        /* Before/After */
+        .ba-section {
+            background: #f7f9fc;
+            padding: 22px 30px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .ba-card {
+            flex: 1;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .1);
+        }
+
+        .ba-label {
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+        }
+
+        .ba-label.before {
+            background: transparent;
+        }
+
+        .ba-label.after {
+            background: transparent;
+        }
+
+        .ba-pill {
+            display: inline-block;
+            background: #1a1a2e;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            padding: 8px 28px;
+            border-radius: 50px;
+            margin: 12px auto;
+        }
+
+        .ba-img-box {
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f2f5;
+            overflow: hidden;
+        }
+
+        .ba-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+
+        .ba-placeholder {
+            font-size: 12px;
+            color: #aab;
+            text-align: center;
+            padding: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        .ba-score-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            background: #fff;
+        }
+
+        .donut-wrap {
+            position: relative;
+            width: 72px;
+            height: 72px;
+            flex-shrink: 0;
+        }
+
+        .donut-wrap svg {
+            width: 72px;
+            height: 72px;
+        }
+
+        .donut-num {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            font-weight: 800;
+            color: #222;
+            line-height: 1;
+            text-align: center;
+        }
+
+        .donut-num small {
+            display: block;
+            font-size: 9px;
+            color: #888;
+            font-weight: 500;
+        }
+
+        .badge-bad {
+            color: #e74c3c;
+        }
+
+        .badge-good {
+            color: #27ae60;
+        }
+
+        .score-checks {
+            flex: 1;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: #333;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .check-item .icon-x {
+            color: #e74c3c;
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        .check-item .icon-ok {
+            color: #27ae60;
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        .strength-badge {
+            background: #e74c3c;
+            color: #fff;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            text-align: center;
+            margin-top: 6px;
+            display: inline-block;
+        }
+
+        .strength-badge.good {
+            background: #27ae60;
+        }
+
+        .ba-arrow {
+            font-size: 36px;
+            color: #1a1a2e;
+            align-self: flex-start;
+            flex-shrink: 0;
+            margin-top: -25px;
+            width: 110px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Guarantee bar */
+        .guarantee-bar {
+            background: #0d1b35;
+            padding: 14px 30px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+        }
+
+        .guarantee-bar .shield {
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
+
+        .guarantee-bar p {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .guarantee-bar strong {
+            color: #f5c518;
+            font-size: 20px;
+            font-weight: 900;
+        }
+
+        /* Premium features */
+        .premium-section {
+            padding: 24px 30px;
+            background: #fff;
+        }
+
+        .premium-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: #111;
+            margin-bottom: 18px;
+            border-bottom: 3px solid #f5c518;
+            padding-bottom: 8px;
+            display: inline-block;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .feature-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .feature-text strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #111;
+        }
+
+        .feature-text span {
+            font-size: 11px;
+            color: #667;
+        }
+
+        /* Footer */
+        .poster-footer {
+            background: #0d1b35;
+            padding: 20px 24px 28px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .price-badge {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0d1b35;
+            border-radius: 50%;
+            border: 3px dashed #f5c518;
+            text-align: center;
+            padding: 10px;
+            overflow: visible;
+        }
+
+        .price-label {
+            font-size: 8px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            line-height: 1.3;
+            margin-bottom: 2px;
+        }
+
+        .price-main {
+            font-size: 30px;
+            font-weight: 900;
+            color: #f5c518;
+            line-height: 1.1;
+        }
+
+        .price-tag {
+            position: absolute;
+            bottom: -14px;
+            left: -25px;
+            right: -10px;
+            background: #f5c518;
+            color: #111;
+            font-size: 6.5px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 5px 4px;
+            text-align: center;
+            white-space: nowrap;
+            clip-path: polygon(6px 0%, calc(100% - 6px) 0%, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0% 50%);
+        }
+
+        .footer-divider {
+            width: 3px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.6);
+            flex-shrink: 0;
+        }
+
+        .trust-badge {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .trust-icon {
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .trust-text strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.3;
+            white-space: normal;
+        }
+
+        .trust-text span {
+            font-size: 11px;
+            color: #aab;
+            display: block;
+            white-space: normal;
+            line-height: 1.4;
+            margin-top: 3px;
+        }
+
+        .url-bar {
+            background: #fff;
+            border-radius: 8px;
+            border: 1.5px solid #d0d0d0;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            height: 34px;
+            gap: 8px;
+            width: 70%;
+        }
+
+        .url-bar .url-search {
+            font-size: 15px;
+            color: #222;
+            flex-shrink: 0;
+        }
+
+        .url-bar .url-text {
+            flex: 1;
+            font-size: 12px;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .url-bar .url-clear {
+            width: 17px;
+            height: 17px;
+            background: #b0b0b0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+            font-size: 9px;
+            color: #fff;
+            font-weight: 900;
+            line-height: 1;
+            border: none;
+        }
+
+        .url-bar .url-sep {
+            width: 1px;
+            height: 16px;
+            background: #ccc;
+            flex-shrink: 0;
+        }
+
+        .url-bar .url-mic {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .qr-block {
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .qr-block p {
+            font-size: 9px;
+            color: #fff;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+
+        .qr-block img {
+            width: 70px;
+            height: 70px;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+            object-fit: contain;
+            background: #fff;
+        }
+
+        .brand-logo-img {
+            height: 55px;
+            width: 220px;
+            background-image: url('Logo.png');
+            background-size: cover;
+            background-position: right center;
+            background-repeat: no-repeat;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="controls">
+        <h2>🎨 Poster Controls</h2>
+        <div class="ctrl-group">
+            <label>Before Resume Image / PDF</label>
+            <div class="upload-box">
+                <input type="file" accept="image/*,.pdf,application/pdf" id="beforeInput"
+                    onchange="handleUpload('beforeInput','before-thumb','before-loader','before-img','before-ph')">
+                <div class="icon">📄</div>
+                <p>Click to upload<br><small>PNG, JPG or PDF</small></p>
+                <img class="thumb" id="before-thumb">
+                <div class="upload-loading" id="before-loader">⏳ Converting PDF…</div>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <label>After Resume Image / PDF</label>
+            <div class="upload-box">
+                <input type="file" accept="image/*,.pdf,application/pdf" id="afterInput"
+                    onchange="handleUpload('afterInput','after-thumb','after-loader','after-img','after-ph')">
+                <div class="icon">✨</div>
+                <p>Click to upload<br><small>PNG, JPG or PDF</small></p>
+                <img class="thumb" id="after-thumb">
+                <div class="upload-loading" id="after-loader">⏳ Converting PDF…</div>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <label>ATS Scores</label>
+            <div class="score-row">
+                <div>
+                    <input class="score-input" type="number" id="beforeScore" min="0" max="100" value="45"
+                        oninput="updateScores()">
+                    <div class="score-label">Before</div>
+                </div>
+                <div style="align-self:center;color:#f5c518;font-size:20px;">→</div>
+                <div>
+                    <input class="score-input" type="number" id="afterScore" min="0" max="100" value="90"
+                        oninput="updateScores()">
+                    <div class="score-label">After</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIX 2 & 3: Solid border (no dashes), proper QR SVG icon -->
+
+
+        <button id="downloadBtn" onclick="downloadPoster()">⬇ Download Poster (PNG)</button>
+    </div>
+
+    <div id="poster-wrap">
+        <div id="poster">
+
+            <!-- Header -->
+            <div class="poster-header">
+                <div>
+                    <div class="poster-title"><span class="icon">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                                style="vertical-align:middle;margin-right:6px;">
+                                <circle cx="12" cy="12" r="10" fill="none" stroke="#fff" stroke-width="1.8" />
+                                <circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff" stroke-width="1.8" />
+                                <circle cx="12" cy="12" r="2.5" fill="#fff" />
+                                <line x1="19" y1="5" x2="14.5" y2="9.5" stroke="#fff" stroke-width="1.8"
+                                    stroke-linecap="round" />
+                                <polyline points="16,4 20,4 20,8" stroke="#fff" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>YOUR RESUME, NOW 10X STRONGER!</div>
+                    <div class="poster-subtitle">We optimized your resume to beat ATS and impress recruiters.</div>
+                </div>
+                <div class="brand">
+                    <div class="brand-logo-img" id="brand-logo-div"></div>
+                </div>
+            </div>
+
+            <!-- Before / After -->
+            <div class="ba-section">
+                <div class="ba-card">
+                    <div class="ba-label before"><span class="ba-pill">BEFORE</span></div>
+                    <div class="ba-img-box">
+                        <img id="before-img" alt="Before Resume">
+                        <div class="ba-placeholder" id="before-ph">IMAGE NOT INCLUDED<br><small
+                                style="font-size:10px;color:#ccd">Upload your before resume above</small></div>
+                    </div>
+                    <div class="ba-score-row">
+                        <!-- FIX 1: Removed yellow thumbs-down icon -->
+                        <div class="donut-wrap">
+                            <svg viewBox="0 0 72 72">
+                                <circle cx="36" cy="36" r="28" fill="none" stroke="#f5e0e0" stroke-width="9" />
+                                <circle id="before-ring" cx="36" cy="36" r="28" fill="none" stroke="#e74c3c"
+                                    stroke-width="9" stroke-dasharray="175.93" stroke-dashoffset="96.76"
+                                    stroke-linecap="butt" transform="rotate(-90 36 36)" />
+                            </svg>
+                            <div class="donut-num"><span id="before-num">45</span><small id="before-lbl"
+                                    class="badge-bad">Bad</small></div>
+                        </div>
+                        <div class="score-checks" style="list-style:none;">
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" r="9" fill="#e74c3c" />
+                                    <path d="M6 6l8 8M14 6l-8 8" stroke="#fff" stroke-width="2.2"
+                                        stroke-linecap="round" />
+                                </svg>
+                                Poor Formatting
+                            </div>
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" r="9" fill="#e74c3c" />
+                                    <path d="M6 6l8 8M14 6l-8 8" stroke="#fff" stroke-width="2.2"
+                                        stroke-linecap="round" />
+                                </svg>
+                                Missing Keywords
+                            </div>
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" r="9" fill="#e74c3c" />
+                                    <path d="M6 6l8 8M14 6l-8 8" stroke="#fff" stroke-width="2.2"
+                                        stroke-linecap="round" />
+                                </svg>
+                                Low ATS Score
+                            </div>
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" r="9" fill="#e74c3c" />
+                                    <path d="M6 6l8 8M14 6l-8 8" stroke="#fff" stroke-width="2.2"
+                                        stroke-linecap="round" />
+                                </svg>
+                                High Rejection Risk
+                            </div>
+                            <div><span class="strength-badge">RESUME STRENGTH</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ba-arrow">
+                    <svg width="100" height="100" viewBox="0 0 48 48" fill="none">
+                        <path d="M8 34 C10 20, 28 14, 38 18" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round"
+                            fill="none" />
+                        <polyline points="34,14 39,19 33,22" fill="#1a1a2e" stroke="#1a1a2e" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+
+                <div class="ba-card">
+                    <div class="ba-label after"><span class="ba-pill">AFTER</span></div>
+                    <div class="ba-img-box">
+                        <img id="after-img" alt="After Resume">
+                        <div class="ba-placeholder" id="after-ph">IMAGE NOT INCLUDED<br><small
+                                style="font-size:10px;color:#ccd">Upload your after resume above</small></div>
+                    </div>
+                    <div class="ba-score-row">
+                        <div class="donut-wrap">
+                            <svg viewBox="0 0 72 72">
+                                <circle cx="36" cy="36" r="28" fill="none" stroke="#d5f0e0" stroke-width="9" />
+                                <circle id="after-ring" cx="36" cy="36" r="28" fill="none" stroke="#27ae60"
+                                    stroke-width="9" stroke-dasharray="175.93" stroke-dashoffset="17.59"
+                                    stroke-linecap="butt" transform="rotate(-90 36 36)" />
+                            </svg>
+                            <div class="donut-num"><span id="after-num">90</span><small id="after-lbl"
+                                    class="badge-good">Good</small></div>
+                        </div>
+                        <!-- FIX 1: Removed yellow thumbs-up icon -->
+                        <div class="score-checks">
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+
+                                    <circle cx="10" cy="10" r="9" fill="#27ae60" />
+                                    <path d="M5 10l4 4 6-7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                </svg>
+                                ATS Optimized
+                            </div>
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+
+                                    <circle cx="10" cy="10" r="9" fill="#27ae60" />
+                                    <path d="M5 10l4 4 6-7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                </svg>
+                                Keyword Rich
+                            </div>
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+
+
+                                    <circle cx="10" cy="10" r="9" fill="#27ae60" />
+                                    <path d="M5 10l4 4 6-7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                </svg>
+                                Recruiter Friendly
+                            </div>
+                            <div class="check-item">
+                                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                                    <circle cx="10" cy="10" r="9" fill="#27ae60" />
+                                    <path d="M5 10l4 4 6-7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                                        stroke-linejoin="round" />
+                                </svg>
+                                High Shortlisting Potential
+                            </div>
+                            <div><span class="strength-badge good">RESUME STRENGTH</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Guarantee bar -->
+            <div class="guarantee-bar">
+                <span class="shield">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L4 5.5V11c0 4.5 3.2 8.7 8 10 4.8-1.3 8-5.5 8-10V5.5L12 2z" fill="#1a7a3a"
+                            stroke="#2ecc71" stroke-width="1.5" stroke-linejoin="round" />
+                        <path d="M8 12l3 3 5-5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                </span>
+                <p>An ATS-Optimized Resume can <strong>3X</strong> your chances of getting an interview call.</p>
+            </div>
+
+            <!-- Premium features -->
+            <div class="premium-section">
+                <div class="premium-title">What You Get with Premium</div>
+                <div class="features-grid">
+
+                    <!-- Download PDF & Word -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#ede9fe;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 3v13" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" />
+                                <path d="M8 12l4 4 4-4" stroke="#7c3aed" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round" />
+                                <path d="M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" stroke="#7c3aed" stroke-width="2"
+                                    stroke-linecap="round" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>Download in PDF &amp; Word</strong><span>High-quality PDF and
+                                editable Word file</span></div>
+                    </div>
+
+                    <!-- AI Resume Enhancer -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#fff7ed;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="#ea580c"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="#ea580c"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>AI Resume Enhancer</strong><span>Advanced AI rewrite &amp;
+                                content improvement</span></div>
+                    </div>
+
+                    <!-- 50+ Premium Templates -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#dcfce7;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <rect x="4" y="2" width="16" height="20" rx="2" stroke="#16a34a" stroke-width="2" />
+                                <line x1="8" y1="7" x2="16" y2="7" stroke="#16a34a" stroke-width="2"
+                                    stroke-linecap="round" />
+                                <line x1="8" y1="11" x2="16" y2="11" stroke="#16a34a" stroke-width="2"
+                                    stroke-linecap="round" />
+                                <line x1="8" y1="15" x2="13" y2="15" stroke="#16a34a" stroke-width="2"
+                                    stroke-linecap="round" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>50+ Premium Templates</strong><span>Access our
+                                recruiter-approved templates</span></div>
+                    </div>
+
+                    <!-- Live ATS Score Tracking -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#ede9fe;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="9" stroke="#7c3aed" stroke-width="2" />
+                                <circle cx="12" cy="12" r="5" stroke="#7c3aed" stroke-width="2" />
+                                <circle cx="12" cy="12" r="2" fill="#7c3aed" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>Live ATS Score Tracking</strong><span>Track and improve your
+                                ATS score in real-time</span></div>
+                    </div>
+
+                    <!-- LinkedIn Profile Review -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#dbeafe;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <rect x="2" y="2" width="20" height="20" rx="3" stroke="#0a66c2" stroke-width="2" />
+                                <path d="M7 10v7M7 7v.01" stroke="#0a66c2" stroke-width="2.2" stroke-linecap="round" />
+                                <path d="M11 17v-4a2 2 0 014 0v4M11 13v4" stroke="#0a66c2" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>LinkedIn Profile Review</strong><span>Detailed LinkedIn
+                                optimization guide</span></div>
+                    </div>
+
+                    <!-- Interview Guide eBook -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#dbeafe;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="#1d4ed8" stroke-width="2"
+                                    stroke-linecap="round" />
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" stroke="#1d4ed8"
+                                    stroke-width="2" stroke-linecap="round" />
+                                <line x1="9" y1="7" x2="15" y2="7" stroke="#1d4ed8" stroke-width="1.8"
+                                    stroke-linecap="round" />
+                                <line x1="9" y1="11" x2="15" y2="11" stroke="#1d4ed8" stroke-width="1.8"
+                                    stroke-linecap="round" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>Interview Guide eBook</strong><span>100+ interview Q&amp;A and
+                                expert tips</span></div>
+                    </div>
+
+                    <!-- Priority Support -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#fff7ed;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <path d="M3 18v-6a9 9 0 0118 0v6" stroke="#ea580c" stroke-width="2"
+                                    stroke-linecap="round" />
+                                <rect x="16" y="14" width="5" height="6" rx="2" stroke="#ea580c" stroke-width="2" />
+                                <rect x="3" y="14" width="5" height="6" rx="2" stroke="#ea580c" stroke-width="2" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>Priority Support</strong><span>Get expert help whenever you
+                                need</span></div>
+                    </div>
+
+                    <!-- One Time Payment -->
+                    <div class="feature-item">
+                        <div
+                            style="background:#ffe4e6;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <svg width="22" height="14" viewBox="0 0 30 18" fill="none">
+                                <path d="M15 9C13 5.5 10 3 6.5 3a6 6 0 000 12C10 15 13 12.5 15 9z" stroke="#e11d48"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                <path d="M15 9c2 3.5 5 6 8.5 6a6 6 0 000-12C20 3 17 5.5 15 9z" stroke="#e11d48"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <div class="feature-text"><strong>One Time Payment</strong><span>Lifetime access, no recurring
+                                charges</span></div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="poster-footer">
+                <div class="price-badge">
+                    <div class="price-label">PLANS STARTING FROM</div>
+                    <div class="price-main">₹399</div>
+                    <div class="price-tag">AFFORDABLE · EFFECTIVE · IMPACTFUL</div>
+                </div>
+                <div class="footer-divider"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; align-items:flex-start; gap:8px;">
+                        <span style="flex-shrink:0; margin-top:2px;">
+                            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+                                <circle cx="14" cy="10" r="8" stroke="#fff" stroke-width="2" />
+                                <path d="M10 17l-3 8 7-4 7 4-3-8" stroke="#fff" stroke-width="1.8"
+                                    stroke-linejoin="round" fill="none" />
+                                <circle cx="14" cy="10" r="4" stroke="#fff" stroke-width="1.5" />
+                            </svg>
+                        </span>
+                        <div>
+                            <strong
+                                style="font-size:13px;font-weight:700;color:#fff;line-height:1.3;display:block;">Trusted
+                                by 10,000+ Job Seekers</strong>
+                            <span style="font-size:11px;color:#aab;line-height:1.5;display:block;margin-top:3px;">Join
+                                thousands who got more interviews with our optimized resumes.</span>
+                        </div>
+                    </div>
+                    <div class="url-bar">
+                        <span class="url-search">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <circle cx="11" cy="11" r="7" stroke="#222" stroke-width="2.2" />
+                                <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="#222" stroke-width="2.2"
+                                    stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span class="url-text">https://careerblueprint.co.in/</span>
+                        <button class="url-clear" aria-label="Clear"
+                            style="background:none;border:none;font-size:14px;color:#444;cursor:pointer;padding:0;font-weight:600;flex-shrink:0;">✕</button>
+                        <div class="url-sep"></div>
+                        <span class="url-mic">
+                            <svg width="15" height="18" viewBox="0 0 15 22" fill="none">
+                                <rect x="4" y="1" width="7" height="12" rx="3.5" fill="#333" />
+                                <path d="M1 10a6.5 6.5 0 0 0 13 0" stroke="#333" stroke-width="1.8"
+                                    stroke-linecap="round" fill="none" />
+                                <line x1="7.5" y1="16.5" x2="7.5" y2="20" stroke="#333" stroke-width="1.8"
+                                    stroke-linecap="round" />
+                                <line x1="5" y1="20" x2="10" y2="20" stroke="#333" stroke-width="1.8"
+                                    stroke-linecap="round" />
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+
+                <div class="qr-block">
+                    <p>GET FREE ATS<br>SCAN</p>
+                    <label style="cursor:pointer;">
+                        <input type="file" accept="image/*" style="display:none;" onchange="handleQRUpload(this)">
+                        <img id="qr-img" src="cb-qr-code.png" alt="QR Code" style="width:70px;height:70px;border:2px solid #fff;
+      border-radius:6px;display:block;margin:0 auto;
+      object-fit:contain;background:#fff;">
+                    </label>
+                </div>
+
+            </div>
+        </div>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+        <script>
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+            async function handleUpload(inputId, thumbId, loaderId, posterImgId, phId) {
+                const file = document.getElementById(inputId).files[0];
+                if (!file) return;
+                const loader = document.getElementById(loaderId);
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    loader.classList.add('active');
+                    try {
+                        const dataUrl = await pdfPageToDataUrl(file);
+                        applyImage(dataUrl, thumbId, posterImgId, phId);
+                    } catch (e) {
+                        alert('Failed to read PDF: ' + e.message);
+                    } finally {
+                        loader.classList.remove('active');
+                    }
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = e => applyImage(e.target.result, thumbId, posterImgId, phId);
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            async function pdfPageToDataUrl(file) {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const page = await pdf.getPage(1);
+                const viewport = page.getViewport({ scale: 2.0 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                return canvas.toDataURL('image/png');
+            }
+
+            function applyImage(src, thumbId, posterImgId, phId) {
+                const thumb = document.getElementById(thumbId);
+                thumb.src = src; thumb.style.display = 'block';
+                const pImg = document.getElementById(posterImgId);
+                pImg.src = src; pImg.style.display = 'block';
+                document.getElementById(phId).style.display = 'none';
+            }
+
+            function handleQRUpload(input) {
+                const file = input.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const qrImg = document.getElementById('qr-img');
+                    const qrPlaceholder = document.getElementById('qr-placeholder');
+                    const qrThumb = document.getElementById('qr-thumb');
+                    qrImg.src = e.target.result;
+                    qrImg.style.display = 'block';
+                    qrPlaceholder.style.display = 'none';
+                    qrThumb.src = e.target.result;
+                    qrThumb.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function updateScores() {
+                const bs = parseInt(document.getElementById('beforeScore').value) || 0;
+                const as = parseInt(document.getElementById('afterScore').value) || 0;
+                setDonut('before-ring', 'before-num', 'before-lbl', bs, 28);
+                setDonut('after-ring', 'after-num', 'after-lbl', as, 28);
+            }
+
+            function setDonut(ringId, numId, lblId, score, r) {
+                const clamped = Math.min(100, Math.max(0, score));
+                const circ = 2 * Math.PI * r;
+                const offset = circ - (circ * clamped / 100);
+                const ring = document.getElementById(ringId);
+                ring.style.strokeDashoffset = offset;
+                ring.style.strokeLinecap = 'butt';
+                let color, label, lblClass;
+                if (clamped < 50) { color = '#e74c3c'; label = 'Bad'; lblClass = 'badge-bad'; }
+                else if (clamped < 70) { color = '#f39c12'; label = 'Fair'; lblClass = 'badge-bad'; }
+                else if (clamped < 85) { color = '#2ecc71'; label = 'Good'; lblClass = 'badge-good'; }
+                else { color = '#27ae60'; label = 'Great'; lblClass = 'badge-good'; }
+                ring.style.stroke = color;
+                document.getElementById(numId).textContent = clamped;
+                const lbl = document.getElementById(lblId);
+                lbl.textContent = label;
+                lbl.className = lblClass;
+            }
+
+            async function downloadPoster() {
+                const btn = document.getElementById('downloadBtn');
+                btn.textContent = '⏳ Generating...';
+                btn.disabled = true;
+                try {
+                    const canvas = await html2canvas(document.getElementById('poster'), {
+                        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+                    });
+                    const link = document.createElement('a');
+                    link.download = 'CareerBlueprint_Poster.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } catch (e) {
+                    alert('Download failed: ' + e.message);
+                }
+                btn.textContent = '⬇ Download Poster (PNG)';
+                btn.disabled = false;
+            }
+
+            updateScores();
+        </script>
+</body>
+
+</html>
